@@ -10,7 +10,7 @@ This script rebuilds the copies in public/ from it:
   static/style.css      ->  public/style.css
   static/script.js      ->  public/script.js
   static/site.js        ->  public/site.js
-  static/logo-1.png     ->  public/logo-1.png
+  static/favicon.svg     ->  public/favicon.svg
 
 public/inference.js and public/model/ exist only in public/ and are not touched.
 
@@ -26,7 +26,7 @@ ROOT = Path(__file__).resolve().parent.parent
 TEMPLATE = ROOT / "templates" / "index.html"
 STATIC = ROOT / "static"
 PUBLIC = ROOT / "public"
-COPIED = ["style.css", "script.js", "site.js", "logo-1.png"]
+COPIED = ["style.css", "script.js", "site.js", "favicon.svg"]
 
 TFJS_VERSION = "4.22.0"   # must match the converter that wrote public/model/model.json
 CDN = "https://cdn.jsdelivr.net/npm/@tensorflow"
