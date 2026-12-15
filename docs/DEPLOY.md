@@ -19,7 +19,7 @@ attribute picks the engine: `server` in `templates/index.html`, `browser` in
 them, rebuild the copies in `public/`:
 
 ```bash
-python tools/sync_public.py           # writes public/index.html, style.css, script.js, site.js, logo-1.png
+python tools/sync_public.py           # writes public/index.html, style.css, script.js, site.js, favicon.svg
 python tools/sync_public.py --check   # exits with status 1 if public/ is out of date
 ```
 

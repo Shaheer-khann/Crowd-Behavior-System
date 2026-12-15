@@ -150,12 +150,12 @@ Crowd-Behavior-System/
 ├── model.h5                   Trained Keras model (Keras 3.9.2 format)
 ├── requirements.txt           Python dependencies for the Flask version
 ├── templates/index.html       Page (source for both versions)
-├── static/                    style.css, script.js, site.js, logo (source for both versions)
+├── static/                    style.css, script.js, site.js, favicon (source for both versions)
 ├── public/                    Browser version, a static site
 │   ├── index.html             Generated from templates/index.html
 │   ├── inference.js           In-browser pipeline (TensorFlow.js)
 │   ├── model/                 model.h5 converted for TensorFlow.js (float32)
-│   └── style.css, script.js, site.js, logo-1.png   Copied from static/
+│   └── style.css, script.js, site.js, favicon.svg   Copied from static/
 ├── tools/sync_public.py       Rebuilds public/ from templates/ and static/
 ├── docs/
 │   ├── DEPLOY.md              Running locally and deploying to Vercel
