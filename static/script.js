@@ -20,6 +20,12 @@ const idlePanel     = document.getElementById('idle-panel');
 const loadingPanel  = document.getElementById('loading-panel');
 const resultsPanel  = document.getElementById('results-panel');
 
+/* ─── Engine ───
+   <body data-engine="server">  (Flask template): POST the file to /predict.
+   <body data-engine="browser"> (public/ static site): run the model in this tab
+   with inference.js, which returns the same JSON as /predict. */
+const ENGINE = document.body.dataset.engine === 'browser' ? 'browser' : 'server';
+
 /* ─── State ─── */
 let selectedFile = null;
 
@@ -61,18 +67,46 @@ function clearFilePreview() {
 }
 
 
+/* ─── Inline upload error (replaces the old alert()) ─── */
+const uploadError     = document.getElementById('upload-error');
+const uploadErrorText = document.getElementById('upload-error-text');
+
+function showUploadError(file) {
+  const extOk = /\.(mp4|avi|mov|mkv|webm)$/i.test(file.name);
+  uploadErrorText.textContent = !extOk
+    ? `"${file.name}" is not a supported format. Use MP4, AVI, MOV, MKV or WEBM.`
+    : `"${file.name}" is ${formatBytes(file.size)}. The limit is ${MAX_SIZE_MB} MB.`;
+  // re-show so the shake animation and the alert announcement both repeat
+  uploadError.classList.add('d-none');
+  void uploadError.offsetWidth;
+  uploadError.classList.remove('d-none');
+}
+
+function hideUploadError() {
+  uploadError.classList.add('d-none');
+  uploadErrorText.textContent = '';
+}
+
+
 /* ─── File selected handler ─── */
 function handleFileSelected(file) {
   if (!file) return;
 
   if (!isValidFile(file)) {
-    alert(`Invalid file.\n• Allowed: MP4, AVI, MOV, MKV, WEBM\n• Max size: ${MAX_SIZE_MB} MB`);
+    showUploadError(file);
     clearFilePreview();
     return;
   }
 
+  hideUploadError();
   selectedFile = file;
   showFilePreview(file);
+
+  // Browser engine: start fetching the model (about 10 MB) while the user is still on the form.
+  // Any failure is reported when the analysis runs.
+  if (ENGINE === 'browser' && window.CrowdInference) {
+    window.CrowdInference.loadModel().catch(() => {});
+  }
 }
 
 
@@ -215,24 +249,17 @@ function setProcessingState(isProcessing) {
   if (isProcessing) {
     analyzeBtn.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>Analyzing…';
   } else {
-    analyzeBtn.innerHTML = '<i class="bi bi-play-circle-fill me-2"></i>Analyze Video';
+    analyzeBtn.innerHTML = '<i class="bi bi-play-circle-fill me-2"></i>Analyse video';
   }
 }
 
 
-/* ─── Form submit → Fetch POST /predict ─── */
-uploadForm.addEventListener('submit', async (e) => {
-  e.preventDefault();
-
-  if (!selectedFile) return;
-
-  // Switch to loading panel & start animation
-  showPanel('loading');
-  setProcessingState(true);
+/* ─── Server engine: Fetch POST /predict (the loading steps are a timed guide) ─── */
+async function analyseOnServer(file) {
   startLoadingAnimation();
 
   const formData = new FormData();
-  formData.append('video', selectedFile);
+  formData.append('video', file);
 
   let responseData = null;
 
@@ -263,6 +290,100 @@ uploadForm.addEventListener('submit', async (e) => {
   } finally {
     setProcessingState(false);
   }
+
+  return responseData;
+}
+
+
+/* ─── Browser engine: inference.js reports real progress ─── */
+const progressTrack = document.getElementById('progress-track');
+const progressFill  = document.getElementById('progress-fill');
+const progressText  = document.getElementById('progress-text');
+
+function setStepState(index, state) {
+  steps[index].classList.toggle('active', state === 'active');
+  steps[index].classList.toggle('done', state === 'done');
+}
+
+function setPulse(text) {
+  // only touch the live region when the stage changes, so screen readers are not flooded
+  if (loadingPulseEl.textContent !== text) loadingPulseEl.textContent = text;
+}
+
+function setProgress(pct, text) {
+  const v = Math.max(0, Math.min(100, Math.round(pct)));
+  if (progressFill) progressFill.style.width = v + '%';
+  if (progressTrack) progressTrack.setAttribute('aria-valuenow', String(v));
+  if (progressText) progressText.textContent = text || '';
+}
+
+function onBrowserProgress(p) {
+  if (p.stage === 'model') {
+    setStepState(0, 'active');
+    setPulse('Loading the model…');
+    return;
+  }
+  if (p.stage === 'aggregate') {
+    [0, 1, 2].forEach(i => setStepState(i, 'done'));
+    setStepState(3, 'active');
+    setPulse(PULSE_MESSAGES[3]);
+    setProgress(100, `Window ${p.windowsDone} of ${p.windowsTotal}`);
+    return;
+  }
+  // 'frames' or 'window': frames are read and windows classified as the video is stepped through
+  const framesFinished = p.framesDone >= p.framesTotal;
+  setStepState(0, framesFinished ? 'done' : 'active');
+  if (p.windowsDone === 0) {
+    setStepState(1, p.framesDone > 0 ? 'active' : '');
+    setStepState(2, '');
+    setPulse(p.framesDone > 0 ? PULSE_MESSAGES[1] : PULSE_MESSAGES[0]);
+    setProgress(0, `Frame ${p.framesDone} of ${p.framesTotal}`);
+  } else {
+    setStepState(1, 'done');
+    setStepState(2, p.windowsDone >= p.windowsTotal ? 'done' : 'active');
+    setPulse(PULSE_MESSAGES[2]);
+    setProgress(100 * p.windowsDone / p.windowsTotal,
+      `Window ${p.windowsDone} of ${p.windowsTotal} · frame ${p.framesDone} of ${p.framesTotal}`);
+  }
+}
+
+async function analyseInBrowser(file) {
+  steps.forEach(s => s.classList.remove('active', 'done'));
+  setProgress(0, '');
+  onBrowserProgress({ stage: 'model' });
+
+  let responseData;
+  try {
+    if (!window.CrowdInference) {
+      throw new Error('The model runtime did not load. Check your connection and reload the page.');
+    }
+    responseData = await window.CrowdInference.analyse(file, { onProgress: onBrowserProgress });
+  } catch (err) {
+    responseData = { success: false, error: (err && err.message) || 'An unknown error occurred. Please try again.' };
+  } finally {
+    setProcessingState(false);
+  }
+
+  if (responseData && responseData.success) {
+    steps.forEach(s => { s.classList.remove('active'); s.classList.add('done'); });
+  }
+  return responseData;
+}
+
+
+/* ─── Form submit ─── */
+uploadForm.addEventListener('submit', async (e) => {
+  e.preventDefault();
+
+  if (!selectedFile) return;
+
+  // Switch to loading panel
+  showPanel('loading');
+  setProcessingState(true);
+
+  const responseData = ENGINE === 'browser'
+    ? await analyseInBrowser(selectedFile)
+    : await analyseOnServer(selectedFile);
 
   // Hand off to Part 2.5c
   displayResults(responseData);

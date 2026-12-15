@@ -8,8 +8,20 @@ build/
 
 # Virtual environments
 venv/
+.venv/
 .env/
 env/
+
+# Environment variables (keep .env.example committable)
+.env
+.env.*
+!.env.example
+
+# Node (local test tooling)
+node_modules/
+
+# Vercel CLI
+.vercel/
 
 # Model weights — all ignored except model.h5 (tracked for Hugging Face deployment)
 *.h5

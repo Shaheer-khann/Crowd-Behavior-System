@@ -3,579 +3,507 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#0B1B3A" />
 
-  <!-- Favicon -->
+  <title>Crowd Behavior Analysis | Drone footage classifier</title>
+  <meta name="description" content="Upload aerial drone footage of a crowd and a CNN-LSTM model labels it as normal, panic, aggressive or idle by classifying 16-frame windows and taking a majority vote." />
+
   <link rel="icon" type="image/png" href="/static/logo-1.png" />
 
-  <!-- SEO -->
-  <title>Crowd Behavior Analysis Dashboard | AI-Powered Drone Footage Classifier</title>
-  <meta name="description" content="Upload aerial drone footage and instantly classify crowd behavior — Normal, Panic, Aggressive, or Idle — using a CNN-LSTM deep learning model." />
-
-  <!-- Bootstrap 5 CSS -->
-  <link
-    rel="stylesheet"
-    href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css"
-    integrity="sha384-QWTKZyjpPEjISv5WaRU9OFeRpok6YctnYmDr5pNlyT2bRjXh0JMhjY6hW+ALEwIH"
-    crossorigin="anonymous"
-  />
-
-  <!-- Bootstrap Icons -->
-  <link
-    rel="stylesheet"
-    href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css"
-  />
-
-  <!-- Google Fonts -->
+  <!-- Fonts -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link
-    href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Space+Grotesk:wght@500;700&display=swap"
-    rel="stylesheet"
-  />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Outfit:wght@500;700;800&family=Source+Serif+4:ital,wght@1,400&display=swap" />
 
-  <!-- Custom Styles -->
+  <!-- Bootstrap Icons (script.js builds bi-* class names) -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" />
+
   <link rel="stylesheet" href="/static/style.css" />
+
+  <script>document.documentElement.classList.add('js');</script>
 </head>
 
-<body>
+<body data-engine="server">
+  <a class="skip-link" href="#main">Skip to content</a>
 
-  <!-- ─────────────────────────── NAVBAR ─────────────────────────────── -->
-  <nav class="navbar navbar-expand-lg navbar-dark" id="main-navbar">
-    <div class="container-xl">
-
-      <!-- Brand -->
-      <a class="navbar-brand d-flex align-items-center gap-2" href="#" id="nav-brand">
-        <span class="brand-icon"><i class="bi bi-camera-video-fill"></i></span>
-        <span class="brand-text">CrowdSense <span class="brand-ai">AI</span></span>
-      </a>
-
-      <!-- Mobile toggler -->
-      <button
-        class="navbar-toggler border-0"
-        type="button"
-        data-bs-toggle="collapse"
-        data-bs-target="#navbarNav"
-        aria-controls="navbarNav"
-        aria-expanded="false"
-        aria-label="Toggle navigation"
-      >
-        <span class="navbar-toggler-icon"></span>
+  <!-- ───────────────────────────── NAV ───────────────────────────── -->
+  <header class="site-nav on-dark" id="site-nav">
+    <div class="container nav-inner">
+      <button class="nav-toggle" type="button" id="nav-toggle" aria-expanded="false" aria-controls="nav-menu" aria-label="Open menu">
+        <span class="nav-toggle-bar"></span>
+        <span class="nav-toggle-bar"></span>
+        <span class="nav-toggle-bar"></span>
       </button>
 
-      <!-- Nav links -->
-      <div class="collapse navbar-collapse" id="navbarNav">
-        <ul class="navbar-nav ms-auto align-items-lg-center gap-lg-1">
-          <li class="nav-item">
-            <a class="nav-link" href="#dashboard">Dashboard</a>
-          </li>
-          <li class="nav-item">
-            <a class="nav-link" href="#behaviors">Behaviors</a>
-          </li>
-          <li class="nav-item">
-            <a class="nav-link" href="#how-it-works">How It Works</a>
-          </li>
-          <li class="nav-item ms-lg-3">
-            <a class="btn btn-outline-primary btn-sm px-3" href="https://github.com/" target="_blank">
-              <i class="bi bi-github me-1"></i> GitHub
+      <a class="brand" href="#top" aria-label="Crowd Behavior Analysis, back to top">
+        <svg class="brand-mark" viewBox="0 0 32 32" aria-hidden="true" focusable="false">
+          <circle cx="16" cy="16" r="14" fill="none" stroke="currentColor" stroke-width="2" opacity=".45" />
+          <circle cx="16" cy="16" r="8.5" fill="none" stroke="#F5A524" stroke-width="2.4" />
+          <circle cx="16" cy="16" r="2.6" fill="#F5A524" />
+          <circle cx="6.5" cy="9" r="1.6" fill="currentColor" />
+          <circle cx="25" cy="23.5" r="1.6" fill="currentColor" />
+          <circle cx="24" cy="7.5" r="1.6" fill="currentColor" />
+        </svg>
+        <span class="brand-text">Crowd Behavior Analysis</span>
+      </a>
+
+      <nav class="nav-menu" id="nav-menu" aria-label="Primary">
+        <ul class="nav-links">
+          <li><a class="nav-link" href="#top">Home</a></li>
+          <li><a class="nav-link" href="#behaviours">Behaviours</a></li>
+          <li><a class="nav-link" href="#how-it-works">How it works</a></li>
+          <li>
+            <a class="nav-link" href="https://github.com/Shaheer-khann/Crowd-Behavior-System" target="_blank" rel="noopener">
+              GitHub<span class="visually-hidden"> (opens in a new tab)</span>
             </a>
+          </li>
+          <li class="nav-menu-cta">
+            <a class="btn btn-amber" href="#analyse">Upload a video <i class="bi bi-arrow-right btn-arrow" aria-hidden="true"></i></a>
+          </li>
+        </ul>
+      </nav>
+
+      <a class="btn btn-white btn-sm nav-cta" href="#analyse">Upload a video <i class="bi bi-arrow-right btn-arrow" aria-hidden="true"></i></a>
+    </div>
+  </header>
+
+  <main id="main">
+
+    <!-- ───────────────────────────── HERO ───────────────────────────── -->
+    <section class="hero on-dark" id="top" aria-labelledby="hero-title">
+      <div class="hero-scene" aria-hidden="true">
+        <div class="scene-stage" id="scene-stage"></div>
+      </div>
+      <div class="hero-shade" aria-hidden="true"></div>
+
+      <div class="container hero-inner">
+        <p class="eyebrow hero-eyebrow">Drone footage &middot; CNN-LSTM classifier</p>
+        <h1 class="hero-title" id="hero-title">
+          <span class="line"><span style="--i:0">Reading the</span></span>
+          <span class="line"><span style="--i:1">crowd from</span></span>
+          <span class="line"><span style="--i:2" class="amber">above.</span></span>
+        </h1>
+        <p class="hero-lede">
+          Upload aerial footage of a crowd. A CNN-LSTM model looks at it in
+          16-frame windows and labels the clip as normal, panic, aggressive or
+          idle, by majority vote.
+        </p>
+        <div class="hero-actions">
+          <a class="btn btn-amber btn-lg" href="#analyse">Upload a video <i class="bi bi-arrow-right btn-arrow" aria-hidden="true"></i></a>
+          <a class="btn btn-white btn-lg" href="#how-it-works">How it works <i class="bi bi-arrow-down btn-arrow btn-arrow-down" aria-hidden="true"></i></a>
+        </div>
+      </div>
+
+      <div class="hero-controls" id="hero-controls">
+        <div class="container hero-controls-inner">
+          <div class="scene-arrows">
+            <button class="round-btn" type="button" id="scene-prev" aria-label="Previous scene"><i class="bi bi-arrow-left" aria-hidden="true"></i></button>
+            <button class="round-btn" type="button" id="scene-next" aria-label="Next scene"><i class="bi bi-arrow-right" aria-hidden="true"></i></button>
+          </div>
+          <div class="scene-meta">
+            <ol class="scene-progress" aria-label="Scenes">
+              <li><button class="seg seg-normal" type="button" data-scene="0" aria-label="Scene 1: Normal"><span class="seg-fill"></span></button></li>
+              <li><button class="seg seg-panic" type="button" data-scene="1" aria-label="Scene 2: Panic"><span class="seg-fill"></span></button></li>
+              <li><button class="seg seg-aggressive" type="button" data-scene="2" aria-label="Scene 3: Aggressive"><span class="seg-fill"></span></button></li>
+              <li><button class="seg seg-idle" type="button" data-scene="3" aria-label="Scene 4: Idle"><span class="seg-fill"></span></button></li>
+            </ol>
+            <p class="scene-caption" id="scene-caption">
+              <span class="scene-num" id="scene-num">01</span>
+              <span class="scene-name" id="scene-name">Normal</span>
+              <span class="scene-desc" id="scene-desc">two walking lanes</span>
+            </p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ───────────────────────────── FACTS ───────────────────────────── -->
+    <section class="facts" aria-label="Key numbers">
+      <div class="container">
+        <ul class="facts-card">
+          <li class="fact" style="--i:0"><strong class="fact-num">16</strong><span class="fact-label">frames per window</span></li>
+          <li class="fact" style="--i:1"><strong class="fact-num">112&thinsp;&times;&thinsp;112</strong><span class="fact-label">pixels per frame</span></li>
+          <li class="fact" style="--i:2"><strong class="fact-num">4</strong><span class="fact-label">behaviour classes</span></li>
+          <li class="fact" style="--i:3"><strong class="fact-num">100&nbsp;MB</strong><span class="fact-label"><span data-engine-only="server">upload limit</span><span data-engine-only="browser">file size limit</span></span></li>
+        </ul>
+      </div>
+    </section>
+
+    <!-- ───────────────────────────── BEHAVIOURS ───────────────────────────── -->
+    <section class="section behaviours" id="behaviours" aria-labelledby="behaviours-title">
+      <div class="container">
+        <div class="section-head reveal">
+          <p class="eyebrow">The four classes</p>
+          <h2 class="section-title" id="behaviours-title">What the model tells apart</h2>
+          <p class="section-intro">
+            Every 16-frame window is put into exactly one of these four classes.
+            There is no &ldquo;other&rdquo; or &ldquo;unsure&rdquo; option.
+          </p>
+        </div>
+
+        <ul class="accordion" id="behaviour-accordion">
+          <li class="acc-panel acc-normal is-open reveal" style="--c: var(--c-normal); --d: 0ms">
+            <span class="acc-rings" aria-hidden="true"><span></span></span>
+            <div class="acc-top">
+              <span class="acc-num" aria-hidden="true">01</span>
+              <i class="bi bi-people-fill acc-icon" aria-hidden="true"></i>
+            </div>
+            <div class="acc-bottom">
+              <h3 class="acc-title">
+                <button class="acc-trigger" type="button" id="acc-normal-btn" aria-expanded="true" aria-controls="acc-normal-body">Normal</button>
+              </h3>
+              <div class="acc-body" id="acc-normal-body" role="region" aria-labelledby="acc-normal-btn">
+                <p>Calm, orderly movement at a typical walking pace. People pass through the scene without signs of distress or conflict.</p>
+                <ul class="acc-cues"><li>Steady pace</li><li>Even spacing</li></ul>
+              </div>
+            </div>
+          </li>
+
+          <li class="acc-panel acc-panic reveal" style="--c: var(--c-panic); --d: 80ms">
+            <span class="acc-rings" aria-hidden="true"><span></span></span>
+            <div class="acc-top">
+              <span class="acc-num" aria-hidden="true">02</span>
+              <i class="bi bi-exclamation-triangle-fill acc-icon" aria-hidden="true"></i>
+            </div>
+            <div class="acc-bottom">
+              <h3 class="acc-title">
+                <button class="acc-trigger" type="button" id="acc-panic-btn" aria-expanded="false" aria-controls="acc-panic-body">Panic</button>
+              </h3>
+              <div class="acc-body" id="acc-panic-body" role="region" aria-labelledby="acc-panic-btn">
+                <p>Rapid, erratic dispersal. People move fast and in unpredictable directions, as in a fear or emergency response.</p>
+                <ul class="acc-cues"><li>High speed</li><li>Outward scatter</li></ul>
+              </div>
+            </div>
+          </li>
+
+          <li class="acc-panel acc-aggressive reveal" style="--c: var(--c-aggressive); --d: 160ms">
+            <span class="acc-rings" aria-hidden="true"><span></span></span>
+            <div class="acc-top">
+              <span class="acc-num" aria-hidden="true">03</span>
+              <i class="bi bi-shield-exclamation acc-icon" aria-hidden="true"></i>
+            </div>
+            <div class="acc-bottom">
+              <h3 class="acc-title">
+                <button class="acc-trigger" type="button" id="acc-aggressive-btn" aria-expanded="false" aria-controls="acc-aggressive-body">Aggressive</button>
+              </h3>
+              <div class="acc-body" id="acc-aggressive-body" role="region" aria-labelledby="acc-aggressive-btn">
+                <p>Hostile interaction inside the crowd: dense clusters, confrontation and localised conflict between groups.</p>
+                <ul class="acc-cues"><li>Dense clusters</li><li>Groups facing off</li></ul>
+              </div>
+            </div>
+          </li>
+
+          <li class="acc-panel acc-idle reveal" style="--c: var(--c-idle); --d: 240ms">
+            <span class="acc-rings" aria-hidden="true"><span></span></span>
+            <div class="acc-top">
+              <span class="acc-num" aria-hidden="true">04</span>
+              <i class="bi bi-pause-circle-fill acc-icon" aria-hidden="true"></i>
+            </div>
+            <div class="acc-bottom">
+              <h3 class="acc-title">
+                <button class="acc-trigger" type="button" id="acc-idle-btn" aria-expanded="false" aria-controls="acc-idle-body">Idle</button>
+              </h3>
+              <div class="acc-body" id="acc-idle-body" role="region" aria-labelledby="acc-idle-btn">
+                <p>A stationary crowd with little movement, such as people queuing, waiting or gathered in one place.</p>
+                <ul class="acc-cues"><li>Little motion</li><li>Queues and groups</li></ul>
+              </div>
+            </div>
           </li>
         </ul>
       </div>
+    </section>
 
-    </div>
-  </nav>
-  <!-- ────────────────────────── /NAVBAR ─────────────────────────────── -->
+    <!-- ───────────────────────────── HOW IT WORKS ───────────────────────────── -->
+    <section class="section how on-dark" id="how-it-works" aria-labelledby="how-title">
+      <span class="how-rings" aria-hidden="true"></span>
+      <div class="container">
+        <div class="section-head reveal">
+          <p class="eyebrow">Pipeline</p>
+          <h2 class="section-title" id="how-title">From upload to one label</h2>
+          <p class="section-intro">
+            <span data-engine-only="server">What the server does after you press Analyse video, in order.</span>
+            <span data-engine-only="browser">What happens after you press Analyse video, in order. In this version every step runs in your browser.</span>
+          </p>
+        </div>
 
+        <ol class="steps" id="steps">
+          <li class="step reveal" style="--d: 0ms">
+            <span class="step-circle" aria-hidden="true">01</span>
+            <h3 class="step-title">Sample frames</h3>
+            <p class="step-text" data-engine-only="server">OpenCV reads the video and keeps about 8 frames per second. Each frame is resized to 112&nbsp;&times;&nbsp;112 pixels and scaled to the 0&ndash;1 range.</p>
+            <p class="step-text" data-engine-only="browser">Your browser decodes the video and takes one frame every 1/8 of a second. Each frame is resized to 112&nbsp;&times;&nbsp;112 pixels the way OpenCV does it and scaled to the 0&ndash;1 range.</p>
+            <span class="step-tag" data-engine-only="server">OpenCV</span>
+            <span class="step-tag" data-engine-only="browser">Video + canvas</span>
+          </li>
+          <li class="step reveal" style="--d: 90ms">
+            <span class="step-circle" aria-hidden="true">02</span>
+            <h3 class="step-title">Group into windows</h3>
+            <p class="step-text">The frames are grouped into windows of 16. A new window starts every 8 frames, so neighbouring windows overlap.</p>
+            <span class="step-tag">16-frame windows</span>
+          </li>
+          <li class="step reveal" style="--d: 180ms">
+            <span class="step-circle" aria-hidden="true">03</span>
+            <h3 class="step-title">Classify each window</h3>
+            <p class="step-text">A MobileNetV2 feature extractor and an LSTM read each window and pick one of the four classes for it.</p>
+            <span class="step-tag" data-engine-only="server">MobileNetV2 + LSTM</span>
+            <span class="step-tag" data-engine-only="browser">TensorFlow.js</span>
+          </li>
+          <li class="step reveal" style="--d: 270ms">
+            <span class="step-circle" aria-hidden="true">04</span>
+            <h3 class="step-title">Majority vote</h3>
+            <p class="step-text">The class picked for the most windows becomes the result. The vote count for every class is shown next to it.</p>
+            <span class="step-tag">One label per clip</span>
+          </li>
+        </ol>
+      </div>
+    </section>
 
-  <!-- ─────────────────────────── HERO ───────────────────────────────── -->
-  <header class="hero-section" id="hero">
-    <div class="container-xl text-center">
-
-      <div class="hero-badge mb-3">
-        <i class="bi bi-cpu-fill me-1"></i> CNN-LSTM Deep Learning Model
+    <!-- ───────────────────────────── ANALYSE ───────────────────────────── -->
+    <section class="analyse" id="analyse" aria-labelledby="analyse-title">
+      <div class="analyse-band on-dark">
+        <span class="band-ring band-ring-a" aria-hidden="true"></span>
+        <span class="band-ring band-ring-b" aria-hidden="true"></span>
+        <span class="band-ring band-ring-c" aria-hidden="true"></span>
+        <div class="container">
+          <p class="eyebrow reveal">Try it</p>
+          <h2 class="analyse-title reveal" id="analyse-title" style="--d: 60ms">Analyse a video</h2>
+          <p class="analyse-intro reveal" style="--d: 120ms">
+            MP4, AVI, MOV, MKV or WEBM, up to 100&nbsp;MB. The clip needs at least
+            16 sampled frames, which is about 2 seconds of video.
+            <span data-engine-only="browser">Your browser has to be able to play the file: MP4 (H.264) and WebM are the safest.</span>
+          </p>
+        </div>
       </div>
 
-      <h1 class="hero-title">
-        Crowd Behavior<br />
-        <span class="gradient-text">Analysis Dashboard</span>
-      </h1>
+      <div class="container analyse-grid" id="app-container">
 
-      <p class="hero-subtitle mx-auto">
-        Upload aerial drone footage and let our AI instantly classify crowd
-        dynamics into <strong>Normal</strong>, <strong>Panic</strong>,
-        <strong>Aggressive</strong>, or <strong>Idle</strong> behavior —
-        frame by frame.
-      </p>
+        <!-- Upload card -->
+        <div class="card upload-card reveal" id="upload-card">
+          <div class="card-head">
+            <span class="card-step">1</span>
+            <div>
+              <h3 class="card-title">Choose footage</h3>
+              <p class="card-sub">Drag a file in, or click to browse.</p>
+            </div>
+          </div>
 
-      <div class="hero-stats d-flex justify-content-center flex-wrap gap-4 mt-4">
-        <div class="stat-pill">
-          <i class="bi bi-layers-fill me-1"></i> 16-Frame Sequences
-        </div>
-        <div class="stat-pill">
-          <i class="bi bi-bullseye me-1"></i> 100% Test Accuracy
-        </div>
-        <div class="stat-pill">
-          <i class="bi bi-drone me-1"></i> Aerial Footage Ready
-        </div>
-      </div>
-
-      <a href="#dashboard" class="btn btn-primary btn-lg hero-cta mt-5">
-        Start Analyzing <i class="bi bi-arrow-down-circle ms-2"></i>
-      </a>
-
-    </div>
-  </header>
-  <!-- ────────────────────────── /HERO ───────────────────────────────── -->
-
-
-  <!-- ─────────────────── MAIN CONTENT WRAPPER ───────────────────────── -->
-  <main class="main-wrapper" id="dashboard">
-    <div class="container-xl">
-
-      <!-- Dashboard title -->
-      <div class="section-header text-center mb-5">
-        <span class="section-tag">Live Analysis</span>
-        <h2 class="section-title">Upload &amp; Analyze</h2>
-        <p class="section-subtitle">
-          Supports MP4, AVI, MOV, MKV, and WEBM files up to 100 MB.
-          Minimum <strong>16 frames</strong> required for a valid prediction.
-        </p>
-      </div>
-
-      <!-- ─────────────── UPLOAD + RESULTS LAYOUT ─────────────── -->
-      <div id="app-container">
-        <div class="row g-4 justify-content-center">
-
-          <!-- ── LEFT: Upload Card ── -->
-          <div class="col-12 col-lg-6">
-            <div class="upload-card" id="upload-card">
-
-              <!-- Card header -->
-              <div class="upload-card-header">
-                <span class="upload-card-icon"><i class="bi bi-cloud-arrow-up-fill"></i></span>
-                <h3 class="upload-card-title">Upload Drone Footage</h3>
-                <p class="upload-card-subtitle">Drag &amp; drop your video file, or click to browse</p>
+          <form id="upload-form" novalidate>
+            <div class="drop-zone" id="drop-zone" role="button" tabindex="0" aria-label="Choose a video file" aria-describedby="drop-hint">
+              <div class="drop-zone-inner">
+                <span class="drop-icon" aria-hidden="true"><i class="bi bi-film"></i></span>
+                <p class="drop-text-main">Drop a video here</p>
+                <p class="drop-text-sub" id="drop-hint"><span>MP4 &middot; AVI &middot; MOV &middot; MKV &middot; WEBM</span> <span><span class="sep">&middot; </span>up to 100&nbsp;MB</span></p>
+                <span class="drop-browse" aria-hidden="true"><i class="bi bi-folder2-open"></i> Browse files</span>
               </div>
+              <input type="file" id="video-input" name="video" accept=".mp4,.avi,.mov,.mkv,.webm" class="drop-zone-input" tabindex="-1" aria-label="Select video file" />
+            </div>
 
-              <!-- Drop zone -->
-              <form id="upload-form" novalidate>
-                <div
-                  class="drop-zone"
-                  id="drop-zone"
-                  role="button"
-                  tabindex="0"
-                  aria-label="Video upload drop zone"
-                >
-                  <div class="drop-zone-inner">
-                    <div class="drop-icon">
-                      <i class="bi bi-film"></i>
-                    </div>
-                    <p class="drop-text-main">Drop your video here</p>
-                    <p class="drop-text-sub">MP4 · AVI · MOV · MKV · WEBM &nbsp;|&nbsp; Max 100 MB</p>
-                    <span class="drop-browse-btn">
-                      <i class="bi bi-folder2-open me-1"></i> Browse Files
-                    </span>
-                  </div>
+            <div class="upload-error d-none" id="upload-error" role="alert">
+              <i class="bi bi-exclamation-circle-fill" aria-hidden="true"></i>
+              <span id="upload-error-text"></span>
+            </div>
 
-                  <!-- Hidden file input -->
-                  <input
-                    type="file"
-                    id="video-input"
-                    name="video"
-                    accept=".mp4,.avi,.mov,.mkv,.webm"
-                    class="drop-zone-input"
-                    aria-label="Select video file"
-                  />
-                </div>
+            <div class="file-preview d-none" id="file-preview">
+              <span class="file-preview-icon" aria-hidden="true"><i class="bi bi-file-earmark-play-fill"></i></span>
+              <div class="file-preview-info">
+                <span class="file-preview-name" id="file-name">video.mp4</span>
+                <span class="file-preview-size" id="file-size">0 MB</span>
+              </div>
+              <button type="button" class="file-remove-btn" id="file-remove-btn" aria-label="Remove selected file">
+                <i class="bi bi-x-lg" aria-hidden="true"></i>
+              </button>
+            </div>
 
-                <!-- Selected file preview -->
-                <div class="file-preview d-none" id="file-preview">
-                  <div class="file-preview-inner">
-                    <span class="file-preview-icon"><i class="bi bi-file-earmark-play-fill"></i></span>
-                    <div class="file-preview-info">
-                      <span class="file-preview-name" id="file-name">video.mp4</span>
-                      <span class="file-preview-size" id="file-size">0 MB</span>
-                    </div>
-                    <button
-                      type="button"
-                      class="file-remove-btn"
-                      id="file-remove-btn"
-                      aria-label="Remove selected file"
-                    >
-                      <i class="bi bi-x-lg"></i>
-                    </button>
-                  </div>
-                </div>
+            <button type="submit" class="btn btn-amber btn-lg analyze-btn" id="analyze-btn" disabled><i class="bi bi-play-circle-fill me-2"></i>Analyse video</button>
+          </form>
 
-                <!-- Submit button -->
-                <button
-                  type="submit"
-                  class="btn btn-primary analyze-btn w-100 mt-3"
-                  id="analyze-btn"
-                  disabled
-                >
-                  <i class="bi bi-play-circle-fill me-2"></i>
-                  Analyze Video
-                </button>
+          <p class="upload-note" data-engine-only="server"><i class="bi bi-trash3" aria-hidden="true"></i> The server deletes the uploaded file once the analysis finishes.</p>
+          <p class="upload-note" data-engine-only="browser"><i class="bi bi-shield-lock" aria-hidden="true"></i> Your video never leaves your device. The model runs in this browser tab.</p>
+        </div>
 
-              </form>
-            </div><!-- /upload-card -->
-          </div><!-- /col -->
+        <!-- State card: idle / loading / results -->
+        <div class="card state-card reveal" style="--d: 100ms">
+          <div class="state-host">
 
-          <!-- ── RIGHT: State Panel (loading / results / idle) ── -->
-          <div class="col-12 col-lg-6 d-flex">
-
-            <!-- 1. Idle state (default) -->
+            <!-- Idle -->
             <div class="state-panel idle-panel" id="idle-panel">
-              <div class="idle-graphic">
+              <div class="idle-graphic" aria-hidden="true">
+                <span class="idle-ring"></span>
+                <span class="idle-ring idle-ring-2"></span>
                 <i class="bi bi-camera-video"></i>
               </div>
-              <h4 class="idle-title">Awaiting Analysis</h4>
-              <p class="idle-text">
-                Upload a drone video and click <strong>Analyze Video</strong>
-                to run the AI classifier.
+              <h3 class="panel-title">Results appear here</h3>
+              <p class="panel-text">
+                Choose a video and press <strong>Analyse video</strong>. You get one
+                behaviour label for the whole clip, plus how many windows voted for each class.
               </p>
               <ul class="idle-hints">
-                <li><i class="bi bi-check-circle-fill text-success me-2"></i>Min. 16 frames required</li>
-                <li><i class="bi bi-check-circle-fill text-success me-2"></i>Sliding-window inference</li>
-                <li><i class="bi bi-check-circle-fill text-success me-2"></i>Majority-vote aggregation</li>
+                <li><i class="bi bi-check2" aria-hidden="true"></i> At least 16 sampled frames (about 2 seconds)</li>
+                <li><i class="bi bi-check2" aria-hidden="true"></i> Windows of 16 frames, a new one every 8 frames</li>
+                <li><i class="bi bi-check2" aria-hidden="true"></i> One label for the clip by majority vote</li>
               </ul>
             </div>
 
-            <!-- 2. Loading state (hidden by default) -->
-            <div class="state-panel loading-panel d-none" id="loading-panel">
-              <div class="loader-ring">
-                <div class="loader-ring-inner"></div>
-                <div class="loader-icon"><i class="bi bi-cpu-fill"></i></div>
-              </div>
-              <h4 class="loading-title">Analyzing Footage</h4>
+            <!-- Loading -->
+            <div class="state-panel loading-panel d-none" id="loading-panel" aria-live="polite">
+              <h3 class="panel-title">Analysing footage</h3>
               <p class="loading-pulse" id="loading-pulse">Extracting frames…</p>
-              <div class="loading-steps">
-                <div class="loading-step active" id="step-extract">
-                  <i class="bi bi-film me-2"></i> Extracting frames
-                </div>
-                <div class="loading-step" id="step-sequence">
-                  <i class="bi bi-layers me-2"></i> Building sequences
-                </div>
-                <div class="loading-step" id="step-infer">
-                  <i class="bi bi-cpu me-2"></i> Running CNN-LSTM inference
-                </div>
-                <div class="loading-step" id="step-agg">
-                  <i class="bi bi-bar-chart me-2"></i> Aggregating predictions
-                </div>
+              <ol class="loading-steps">
+                <li class="loading-step active" id="step-extract"><span class="step-mark" aria-hidden="true"><i class="bi bi-check-lg"></i></span><span>Extracting frames (about 8 per second)</span></li>
+                <li class="loading-step" id="step-sequence"><span class="step-mark" aria-hidden="true"><i class="bi bi-check-lg"></i></span><span>Building 16-frame sequences</span></li>
+                <li class="loading-step" id="step-infer"><span class="step-mark" aria-hidden="true"><i class="bi bi-check-lg"></i></span><span>Running CNN-LSTM inference</span></li>
+                <li class="loading-step" id="step-agg"><span class="step-mark" aria-hidden="true"><i class="bi bi-check-lg"></i></span><span>Aggregating predictions</span></li>
+              </ol>
+              <div class="progress-track" id="progress-track" data-engine-only="browser" role="progressbar" aria-label="Windows analysed" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+                <div class="progress-fill" id="progress-fill"></div>
               </div>
+              <p class="progress-text" id="progress-text" data-engine-only="browser" aria-hidden="true"></p>
+              <div class="skeleton" aria-hidden="true">
+                <span class="sk sk-head"></span>
+                <span class="sk sk-line"></span>
+                <span class="sk sk-line sk-short"></span>
+                <span class="sk sk-bar"></span>
+              </div>
+              <p class="panel-footnote" data-engine-only="server">These steps are a guide only. The server replies once, when the whole video is done, so long clips take longer.</p>
+              <p class="panel-footnote" data-engine-only="browser">Progress is live. Frames are read and classified as your browser steps through the video, so long clips take longer.</p>
             </div>
 
-            <!-- 3. Results card (hidden by default) -->
+            <!-- Results -->
             <div class="state-panel results-panel d-none" id="results-panel">
-
-              <!-- Result header -->
               <div class="result-header" id="result-header">
-                <div class="result-class-icon" id="result-icon">
-                  <i class="bi bi-shield-check-fill"></i>
-                </div>
-                <div>
-                  <p class="result-label">Dominant Behavior</p>
-                  <h2 class="result-class" id="result-class">—</h2>
+                <span class="result-rings" aria-hidden="true"></span>
+                <div class="result-class-icon" id="result-icon"><i class="bi bi-shield-check-fill"></i></div>
+                <div class="result-heading">
+                  <p class="result-label">Dominant behaviour</p>
+                  <h3 class="result-class" id="result-class">—</h3>
                 </div>
               </div>
 
-              <!-- Confidence bar -->
-              <div class="result-confidence mt-3">
-                <div class="d-flex justify-content-between mb-1">
-                  <span class="conf-label">Confidence</span>
+              <div class="result-confidence">
+                <div class="conf-row">
+                  <span class="conf-label">Average confidence</span>
                   <span class="conf-value" id="conf-value">—</span>
                 </div>
-                <div class="progress result-progress">
-                  <div
-                    class="progress-bar"
-                    id="conf-bar"
-                    role="progressbar"
-                    style="width: 0%"
-                    aria-valuenow="0"
-                    aria-valuemin="0"
-                    aria-valuemax="100"
-                  ></div>
+                <div class="conf-track">
+                  <div class="conf-bar" id="conf-bar" role="progressbar" style="width: 0%" aria-valuenow="0" aria-valuemin="0" aria-valuemax="100" aria-label="Average confidence"></div>
+                </div>
+                <p class="conf-note">The model&rsquo;s own score, averaged over the windows that voted for this class (at most the first 50 windows). It is not a calibrated probability.</p>
+              </div>
+
+              <dl class="result-stats" id="result-stats">
+                <div class="result-stat"><dt>Windows analysed</dt><dd id="stat-windows">—</dd></div>
+                <div class="result-stat"><dt>Frames sampled</dt><dd id="stat-frames">—</dd></div>
+                <div class="result-stat"><dt>Windows for this class</dt><dd id="stat-dominant-count">—</dd></div>
+                <div class="result-stat"><dt>Model</dt><dd>CNN-LSTM</dd></div>
+              </dl>
+
+              <div class="result-breakdown" id="result-breakdown">
+                <p class="breakdown-title">Votes per class</p>
+                <div id="breakdown-bars"><!-- filled by script.js --></div>
+              </div>
+
+              <div class="result-error d-none" id="result-error" role="alert">
+                <span class="error-icon" aria-hidden="true"><i class="bi bi-exclamation-triangle-fill"></i></span>
+                <div>
+                  <p class="error-title">The video could not be analysed</p>
+                  <p class="error-text" id="error-message">Something went wrong.</p>
                 </div>
               </div>
 
-              <!-- Stats row -->
-              <div class="result-stats row g-2 mt-3" id="result-stats">
-                <div class="col-6">
-                  <div class="result-stat-card">
-                    <span class="stat-label">Windows Analysed</span>
-                    <span class="stat-value" id="stat-windows">—</span>
-                  </div>
-                </div>
-                <div class="col-6">
-                  <div class="result-stat-card">
-                    <span class="stat-label">Frames Extracted</span>
-                    <span class="stat-value" id="stat-frames">—</span>
-                  </div>
-                </div>
-                <div class="col-6">
-                  <div class="result-stat-card">
-                    <span class="stat-label">Dominant Count</span>
-                    <span class="stat-value" id="stat-dominant-count">—</span>
-                  </div>
-                </div>
-                <div class="col-6">
-                  <div class="result-stat-card">
-                    <span class="stat-label">Model</span>
-                    <span class="stat-value">CNN-LSTM</span>
-                  </div>
-                </div>
-              </div>
+              <button type="button" class="btn btn-outline reset-btn" id="reset-btn"><i class="bi bi-arrow-counterclockwise me-2"></i>Analyze another video</button>
+            </div>
 
-              <!-- Prediction breakdown -->
-              <div class="result-breakdown mt-3" id="result-breakdown">
-                <p class="breakdown-title">Prediction Breakdown</p>
-                <div id="breakdown-bars"><!-- filled by JS --></div>
-              </div>
+          </div>
+        </div>
+      </div>
+    </section>
 
-              <!-- Error sub-panel (hidden by default) -->
-              <div class="result-error d-none" id="result-error">
-                <i class="bi bi-exclamation-triangle-fill me-2"></i>
-                <span id="error-message">Something went wrong.</span>
-              </div>
+    <!-- ───────────────────────────── LIMITS ───────────────────────────── -->
+    <section class="section limits" id="limits" aria-labelledby="limits-title">
+      <div class="container limits-grid">
+        <div class="section-head limits-head reveal">
+          <p class="eyebrow">Known limits</p>
+          <h2 class="section-title" id="limits-title">Read this before trusting a result</h2>
+          <p class="section-intro">The model is small and the task is narrow. These are the limits that matter most when you read its output.</p>
+        </div>
+        <ol class="limits-list">
+          <li class="limit reveal" style="--d: 0ms">
+            <i class="bi bi-stopwatch" aria-hidden="true"></i>
+            <div><h3>Short clips are rejected</h3><p>A clip needs at least 16 sampled frames. At about 8 frames per second that is roughly 2 seconds of video.</p></div>
+          </li>
+          <li class="limit reveal" style="--d: 70ms">
+            <i class="bi bi-grid" aria-hidden="true"></i>
+            <div><h3>Only four classes</h3><p>Every window is forced into normal, panic, aggressive or idle, even when the footage shows something else.</p></div>
+          </li>
+          <li class="limit reveal" style="--d: 140ms">
+            <i class="bi bi-camera-video" aria-hidden="true"></i>
+            <div><h3>Built for drone-style footage</h3><p>It was trained on one aerial drone dataset. Results on very different camera angles or heights may be less reliable.</p></div>
+          </li>
+          <li class="limit reveal" style="--d: 210ms">
+            <i class="bi bi-people" aria-hidden="true"></i>
+            <div><h3>One label per clip</h3><p>The majority vote can hide a short burst of one behaviour inside a long clip. Check the votes per class, not just the headline.</p></div>
+          </li>
+          <li class="limit reveal" style="--d: 280ms">
+            <i class="bi bi-percent" aria-hidden="true"></i>
+            <div><h3>Confidence is not certainty</h3><p>The confidence shown is the model&rsquo;s softmax score, averaged over at most the first 50 windows. It is not a calibrated probability.</p></div>
+          </li>
+          <li class="limit reveal" style="--d: 350ms">
+            <i class="bi bi-file-earmark-arrow-up" aria-hidden="true"></i>
+            <div data-engine-only="server"><h3>Upload limits</h3><p>Files up to 100&nbsp;MB in MP4, AVI, MOV, MKV or WEBM. The whole video is processed before any result comes back.</p></div>
+            <div data-engine-only="browser"><h3>File limits</h3><p>Files up to 100&nbsp;MB in MP4, AVI, MOV, MKV or WEBM, but your browser has to be able to decode them. MP4 (H.264) and WebM are the safest; AVI and MKV often fail.</p></div>
+          </li>
+        </ol>
+      </div>
+    </section>
 
-              <!-- Reset button -->
-              <button class="btn btn-outline-secondary reset-btn w-100 mt-3" id="reset-btn">
-                <i class="bi bi-arrow-counterclockwise me-2"></i> Analyze Another Video
-              </button>
-
-            </div><!-- /results-panel -->
-
-          </div><!-- /col -->
-        </div><!-- /row -->
-      </div><!-- /app-container -->
-
-    </div>
+    <!-- ───────────────────────────── CTA ───────────────────────────── -->
+    <section class="cta" aria-labelledby="cta-title">
+      <span class="cta-ring" aria-hidden="true"></span>
+      <div class="container cta-inner">
+        <div class="reveal">
+          <h2 class="cta-title" id="cta-title">Run it on your own footage</h2>
+          <p class="cta-text">The Flask app, the trained model and the training notebooks are all in the repository.</p>
+        </div>
+        <div class="cta-actions reveal" style="--d: 100ms">
+          <a class="btn btn-navy btn-lg" href="https://github.com/Shaheer-khann/Crowd-Behavior-System" target="_blank" rel="noopener"><i class="bi bi-github" aria-hidden="true"></i> View on GitHub<span class="visually-hidden"> (opens in a new tab)</span> <i class="bi bi-arrow-up-right btn-arrow btn-arrow-diag" aria-hidden="true"></i></a>
+          <a class="btn btn-outline-navy btn-lg" href="#analyse">Upload a video <i class="bi bi-arrow-up btn-arrow btn-arrow-up" aria-hidden="true"></i></a>
+        </div>
+      </div>
+    </section>
   </main>
-  <!-- ────────────────── /MAIN CONTENT WRAPPER ───────────────────────── -->
 
-
-  <!-- ──────────────────── SUPPORTED BEHAVIORS ──────────────────────── -->
-  <section id="behaviors" class="behaviors-section">
-    <div class="container-xl">
-
-      <div class="section-header text-center mb-5">
-        <span class="section-tag">Classification</span>
-        <h2 class="section-title">Supported Behaviors</h2>
-        <p class="section-subtitle">
-          The model classifies every 16-frame window into one of four
-          crowd behavior categories detected from aerial drone footage.
-        </p>
+  <!-- ───────────────────────────── FOOTER ───────────────────────────── -->
+  <footer class="site-footer on-dark">
+    <div class="container footer-inner">
+      <div class="footer-brand">
+        <a class="brand" href="#top" aria-label="Crowd Behavior Analysis, back to top">
+          <svg class="brand-mark" viewBox="0 0 32 32" aria-hidden="true" focusable="false">
+            <circle cx="16" cy="16" r="14" fill="none" stroke="currentColor" stroke-width="2" opacity=".45" />
+            <circle cx="16" cy="16" r="8.5" fill="none" stroke="#F5A524" stroke-width="2.4" />
+            <circle cx="16" cy="16" r="2.6" fill="#F5A524" />
+            <circle cx="6.5" cy="9" r="1.6" fill="currentColor" />
+            <circle cx="25" cy="23.5" r="1.6" fill="currentColor" />
+            <circle cx="24" cy="7.5" r="1.6" fill="currentColor" />
+          </svg>
+          <span class="brand-text">Crowd Behavior Analysis</span>
+        </a>
+        <p class="footer-text" data-engine-only="server">A CNN-LSTM crowd behaviour classifier for aerial footage, built with TensorFlow, OpenCV and Flask.</p>
+        <p class="footer-text" data-engine-only="browser">A CNN-LSTM crowd behaviour classifier for aerial footage, running in your browser with TensorFlow.js.</p>
       </div>
-
-      <div class="row g-4 justify-content-center">
-
-        <!-- Normal -->
-        <div class="col-12 col-sm-6 col-xl-3">
-          <div class="behavior-card behavior-normal" id="behavior-normal">
-            <div class="behavior-icon-wrap">
-              <i class="bi bi-people-fill"></i>
-            </div>
-            <h4 class="behavior-name">Normal</h4>
-            <p class="behavior-desc">
-              Calm, orderly crowd movement. Individuals walking
-              at a typical pace without signs of distress or conflict.
-            </p>
-            <div class="behavior-indicators">
-              <span class="indicator">Low density</span>
-              <span class="indicator">Steady flow</span>
-              <span class="indicator">No clustering</span>
-            </div>
-            <div class="behavior-badge behavior-badge-normal">
-              <i class="bi bi-check-circle-fill me-1"></i> Safe
-            </div>
-          </div>
-        </div>
-
-        <!-- Panic -->
-        <div class="col-12 col-sm-6 col-xl-3">
-          <div class="behavior-card behavior-panic" id="behavior-panic">
-            <div class="behavior-icon-wrap">
-              <i class="bi bi-person-exclamation"></i>
-            </div>
-            <h4 class="behavior-name">Panic</h4>
-            <p class="behavior-desc">
-              Rapid, erratic dispersal of the crowd. Individuals
-              moving quickly in unpredictable directions, indicating
-              a fear or emergency response.
-            </p>
-            <div class="behavior-indicators">
-              <span class="indicator">High speed</span>
-              <span class="indicator">Erratic paths</span>
-              <span class="indicator">Mass dispersal</span>
-            </div>
-            <div class="behavior-badge behavior-badge-panic">
-              <i class="bi bi-exclamation-triangle-fill me-1"></i> Critical
-            </div>
-          </div>
-        </div>
-
-        <!-- Aggressive -->
-        <div class="col-12 col-sm-6 col-xl-3">
-          <div class="behavior-card behavior-aggressive" id="behavior-aggressive">
-            <div class="behavior-icon-wrap">
-              <i class="bi bi-person-arms-up"></i>
-            </div>
-            <h4 class="behavior-name">Aggressive</h4>
-            <p class="behavior-desc">
-              Hostile interactions within the crowd. Dense clustering,
-              confrontational body language, and localized conflicts
-              between individuals.
-            </p>
-            <div class="behavior-indicators">
-              <span class="indicator">Dense clusters</span>
-              <span class="indicator">Confrontation</span>
-              <span class="indicator">Localized conflict</span>
-            </div>
-            <div class="behavior-badge behavior-badge-aggressive">
-              <i class="bi bi-shield-exclamation me-1"></i> Danger
-            </div>
-          </div>
-        </div>
-
-        <!-- Idle -->
-        <div class="col-12 col-sm-6 col-xl-3">
-          <div class="behavior-card behavior-idle" id="behavior-idle">
-            <div class="behavior-icon-wrap">
-              <i class="bi bi-person-standing"></i>
-            </div>
-            <h4 class="behavior-name">Idle</h4>
-            <p class="behavior-desc">
-              Stationary crowd with minimal movement. Individuals
-              standing or sitting in place, typical of queuing,
-              waiting, or gathering scenarios.
-            </p>
-            <div class="behavior-indicators">
-              <span class="indicator">Low motion</span>
-              <span class="indicator">Stationary</span>
-              <span class="indicator">Grouped</span>
-            </div>
-            <div class="behavior-badge behavior-badge-idle">
-              <i class="bi bi-pause-circle-fill me-1"></i> Monitor
-            </div>
-          </div>
-        </div>
-
-      </div><!-- /row -->
-    </div><!-- /container -->
-  </section>
-  <!-- ─────────────────── /SUPPORTED BEHAVIORS ───────────────────────── -->
-
-
-  <!-- ──────────────────────── HOW IT WORKS ──────────────────────────── -->
-  <section id="how-it-works" class="how-section">
-    <div class="container-xl">
-
-      <div class="section-header text-center mb-5">
-        <span class="section-tag">Pipeline</span>
-        <h2 class="section-title">How It Works</h2>
-        <p class="section-subtitle">
-          Three stages transform raw drone footage into an actionable
-          crowd behavior prediction in seconds.
-        </p>
-      </div>
-
-      <div class="row g-4 justify-content-center align-items-stretch">
-
-        <!-- Step 1 -->
-        <div class="col-12 col-md-4">
-          <div class="how-card">
-            <div class="how-step-num">01</div>
-            <div class="how-icon"><i class="bi bi-film"></i></div>
-            <h5 class="how-title">Frame Extraction</h5>
-            <p class="how-desc">
-              OpenCV decodes the uploaded video and extracts every frame,
-              resizing each one to <strong>112 × 112 px</strong> and
-              normalising pixel values to [0, 1].
-            </p>
-            <div class="how-tech-tags">
-              <span>OpenCV</span>
-              <span>NumPy</span>
-            </div>
-          </div>
-        </div>
-
-        <!-- Step 2 -->
-        <div class="col-12 col-md-4">
-          <div class="how-card how-card-highlight">
-            <div class="how-step-num">02</div>
-            <div class="how-icon"><i class="bi bi-cpu-fill"></i></div>
-            <h5 class="how-title">CNN-LSTM Inference</h5>
-            <p class="how-desc">
-              A sliding window of <strong>16 frames</strong> is fed into
-              the MobileNetV2 CNN backbone, whose spatial features are
-              then processed by an LSTM to capture temporal dynamics.
-            </p>
-            <div class="how-tech-tags">
-              <span>MobileNetV2</span>
-              <span>LSTM</span>
-              <span>TensorFlow</span>
-            </div>
-          </div>
-        </div>
-
-        <!-- Step 3 -->
-        <div class="col-12 col-md-4">
-          <div class="how-card">
-            <div class="how-step-num">03</div>
-            <div class="how-icon"><i class="bi bi-bar-chart-fill"></i></div>
-            <h5 class="how-title">Majority Vote</h5>
-            <p class="how-desc">
-              Predictions from all sliding windows are aggregated via
-              <strong>majority vote</strong>. The most frequent class
-              is returned as the dominant crowd behavior.
-            </p>
-            <div class="how-tech-tags">
-              <span>Aggregation</span>
-              <span>Flask API</span>
-            </div>
-          </div>
-        </div>
-
-      </div><!-- /row -->
-    </div><!-- /container -->
-  </section>
-  <!-- ─────────────────────── /HOW IT WORKS ──────────────────────────── -->
-
-
-  <!-- ─────────────────────────── FOOTER ─────────────────────────────── -->
-  <footer class="site-footer">
-    <div class="container-xl d-flex flex-column flex-md-row align-items-center justify-content-between gap-3">
-
-      <div class="footer-brand d-flex align-items-center gap-2">
-        <i class="bi bi-camera-video-fill"></i>
-        <span>CrowdSense AI</span>
-      </div>
-
-      <p class="footer-copy mb-0">
-        Built with a CNN-LSTM hybrid model &mdash; trained on aerial drone footage.
-      </p>
-
-      <div class="footer-stack d-flex gap-2">
-        <span class="tech-badge">TensorFlow</span>
-        <span class="tech-badge">Flask</span>
-        <span class="tech-badge">OpenCV</span>
-      </div>
-
+      <ul class="footer-links">
+        <li><a class="link-u" href="#behaviours">Behaviours</a></li>
+        <li><a class="link-u" href="#how-it-works">How it works</a></li>
+        <li><a class="link-u" href="#analyse">Analyse a video</a></li>
+        <li><a class="link-u" href="https://github.com/Shaheer-khann/Crowd-Behavior-System" target="_blank" rel="noopener"><i class="bi bi-github" aria-hidden="true"></i> GitHub<span class="visually-hidden"> (opens in a new tab)</span></a></li>
+      </ul>
+    </div>
+    <div class="container footer-base">
+      <p>Classes: normal, panic, aggressive, idle. Model: MobileNetV2 + LSTM, input 16 &times; 112 &times; 112 &times; 3.</p>
     </div>
   </footer>
-  <!-- ────────────────────────── /FOOTER ─────────────────────────────── -->
 
-
-  <!-- Bootstrap 5 JS -->
-  <script
-    src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"
-    integrity="sha384-YvpcrYf0tY3lHB60NNkmXc4s9bIOgUxi8T/jzmhNo9p0OGlzEOzAsdfDkZg1cyf"
-    crossorigin="anonymous"
-  ></script>
-
-  <!-- Custom Script -->
+  <script src="/static/site.js" defer></script>
+  <!-- browser-engine-scripts: tools/sync_public.py puts the TensorFlow.js runtime and inference.js here in public/index.html -->
   <script src="/static/script.js"></script>
-
 </body>
 </html>

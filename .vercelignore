@@ -1,0 +1,31 @@
+# Vercel serves only public/ (see vercel.json). Everything for the Flask
+# version stays out of the upload, so Vercel does not detect a Python/Flask
+# project from app.py + requirements.txt and try to build it.
+
+# Flask app and model source
+/app.py
+/requirements.txt
+/model.h5
+*.h5
+*.ipynb
+/templates/
+/static/
+/logo-1.png
+
+# Tooling and docs
+/tools/
+/docs/
+/README.md
+
+# Local data and environments
+/uploads/
+/crowd_behavior_data/
+/test2/
+/test_frames/
+venv/
+.venv/
+env/
+.env
+__pycache__/
+*.py[cod]
+.ipynb_checkpoints/

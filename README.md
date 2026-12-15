@@ -1,262 +1,183 @@
-# 🎯 Crowd Behavior Analysis Dashboard
+# Crowd Behavior Analysis
 
-An AI-powered web application that classifies crowd behavior from aerial drone footage using a **CNN-LSTM hybrid deep learning model**. Upload a video and get instant predictions across four behavior categories — Normal, Panic, Aggressive, or Idle.
+A CNN-LSTM model that labels aerial drone footage of a crowd as normal, panic, aggressive or idle, running either in the browser with TensorFlow.js or on a Flask server.
 
----
+## Screenshots
 
-## 📸 Overview
+![Hero section](docs/screenshots/hero.jpg)
 
-The system extracts frames from uploaded drone footage, runs a sliding-window CNN-LSTM inference pipeline, and returns a majority-voted crowd behavior prediction with a detailed confidence breakdown.
+![The four behaviour classes](docs/screenshots/behaviours.png)
 
----
+![The pipeline, step by step](docs/screenshots/how-it-works.png)
 
-## 🧠 Model Architecture
+![A finished analysis in the browser version](docs/screenshots/result.png)
 
-| Layer | Details |
-|---|---|
-| **Backbone** | MobileNetV2 (frozen, ImageNet weights) |
-| **Temporal Wrapper** | TimeDistributed |
-| **Pooling** | GlobalAveragePooling2D |
-| **Sequence Model** | LSTM (64 units) |
-| **Dense** | 128 → ReLU |
-| **Output** | 4 → Softmax |
-| **Input Shape** | `(1, 16, 112, 112, 3)` |
-| **Test Accuracy** | 100% |
+The last screenshot is a real result from the browser version on a 6.7-second test clip.
 
----
+## Features
 
-## 📊 Supported Behavior Classes
+- Drag-and-drop or file-picker upload for MP4, AVI, MOV, MKV and WEBM files up to 100 MB. The type and size are checked before anything is analysed, and problems are shown on the page.
+- Sliding-window classification: the clip is cut into overlapping 16-frame windows and every window gets one of the four classes.
+- One label per clip by majority vote, with the vote count for every class, the number of frames sampled, the number of windows analysed and the average confidence of the winning class.
+- Two ways to run the same model:
+  - **Browser version** (`public/`): a static site. The model runs in the visitor's browser with TensorFlow.js, the video never leaves the device, and the loading steps show real progress (frames read, windows classified).
+  - **Flask version** (`app.py`): the video is posted to a `POST /predict` JSON endpoint, processed with OpenCV and TensorFlow, and deleted from the server afterwards. `GET /api/status` reports the service status and classes.
+- Flask settings (model path, window stride, sampling rate, response size, port) can be changed with environment variables.
 
-| Class | Description | Severity |
+## How it works
+
+1. **Sample frames.** About 8 frames per second are taken from the video.
+   - Flask: OpenCV reads the video and keeps every `round(native_fps / 8)`-th frame.
+   - Browser: a hidden `<video>` element is seeked to every 1/8 of a second and each frame is drawn to a canvas.
+2. **Prepare each frame.** Resized to 112 × 112 pixels with bilinear interpolation (`cv2.INTER_LINEAR`), kept in OpenCV's BGR channel order and scaled to the 0–1 range. There is no mean/std normalisation. The browser version swaps the canvas's RGB to BGR and reproduces OpenCV's fixed-point bilinear resize in JavaScript.
+3. **Build windows.** Frames are grouped into windows of 16, starting a new window every 8 frames, so neighbouring windows overlap by half. A clip needs at least 16 sampled frames (about 2 seconds).
+4. **Classify each window.** The model is `TimeDistributed(MobileNetV2)` (frozen, ImageNet weights, 112 × 112 input) → `TimeDistributed(GlobalAveragePooling2D)` → `LSTM(64)` → `Dense(128, ReLU)` → `Dropout(0.5)` → `Dense(4, softmax)`. Input shape is `(1, 16, 112, 112, 3)`. The class with the highest score wins the window.
+5. **Vote.** The class picked by the most windows becomes the label for the clip. On a tie, the class that appeared first wins.
+
+The browser version keeps only the last 16 frames in memory as 8-bit values and runs a window every 8 new frames, so memory use stays flat on long videos.
+
+## Browser version vs Flask version
+
+| | Browser version | Flask version |
 |---|---|---|
-| 🟢 **Normal** | Calm, orderly crowd movement at a typical pace | Safe |
-| 🔴 **Panic** | Rapid, erratic dispersal — fear or emergency response | Critical |
-| 🟠 **Aggressive** | Hostile interactions, dense clustering, localized conflict | Danger |
-| 🔵 **Idle** | Stationary crowd with minimal movement — queuing or waiting | Monitor |
+| Files | `public/` | `app.py`, `templates/`, `static/`, `model.h5` |
+| Runs on | The visitor's device (TensorFlow.js 4.22.0, WebGL with WASM and CPU fallbacks) | Your server (TensorFlow, OpenCV) |
+| Needs a Python server | No, any static host | Yes |
+| Video upload | Never leaves the device | Sent to `/predict`, deleted after analysis |
+| Supported files | Whatever the browser can play | Whatever OpenCV/FFmpeg can read |
+| First run | Downloads about 12 MB once (model and runtime), then cached | Model loaded once at startup |
 
----
+The two versions use the same page, styles and front-end script; `<body data-engine="…">` decides whether the analysis runs in the browser or on the server.
 
-## 🚀 Quick Start
+Things to know about the browser version:
 
-### Prerequisites
+- **Videos must be in a format the browser can play.** H.264 MP4 and WebM work. MPEG-4 Part 2 (mp4v) MP4 files, AVI files and many MKV files do not; the page then shows "This browser can't read this file. Try MP4 (H.264) or WebM."
+- **Results can differ slightly from the Flask version.** A browser cannot read a video's native frame rate, so it samples by time at exactly 8 fps, while the server keeps every `round(fps / 8)`-th frame (7.5 fps for a 30 fps video). Frame counts and window boundaries can therefore differ a little. The browser's video decoder also produces pixel values about 1 level different from FFmpeg's. Windows where the top two classes score almost the same can flip, which can change the label of a clip whose vote is nearly tied.
+- **It has been tested in Chromium only.** It has not been tested in Firefox or Safari, on a physical GPU, or as a deployed Vercel site.
+- **Speed depends on the device.** Long clips take longer; the page shows progress window by window.
 
-- Python 3.10+
-- pip
-- Git
+## Run locally
 
-### 1. Clone the Repository
+### Flask version
 
-```bash
-git clone https://github.com/YOUR_USERNAME/crowd-behavior-analysis.git
-cd crowd-behavior-analysis
-```
-
-### 2. Create a Virtual Environment (Recommended)
+Tested with Python 3.12.
 
 ```bash
-# Windows
+git clone https://github.com/Shaheer-khann/Crowd-Behavior-System.git
+cd Crowd-Behavior-System
+
 python -m venv venv
-venv\Scripts\activate
+venv\Scripts\activate            # Windows
+# source venv/bin/activate       # macOS / Linux
 
-# macOS / Linux
-python -m venv venv
-source venv/bin/activate
-```
-
-### 3. Install Dependencies
-
-```bash
 pip install -r requirements.txt
-```
-
-### 4. Add the Trained Model
-
-The model file (`model.h5`) is **not included** in this repository due to its size (~13 MB). You have two options:
-
-**Option A — Use the pre-trained model:**
-- Download `model.h5` from the shared link *(add your link here)*
-- Place it in the **project root** directory
-
-**Option B — Train from scratch:**
-- Open `Code.ipynb` in Jupyter Notebook
-- Follow the steps to prepare data and train the model
-- The notebook will save `model.h5` to the project root automatically
-
-### 5. Run the Server
-
-```bash
 python app.py
 ```
 
-Open your browser and navigate to **http://localhost:5000**
+Open <http://localhost:5000>. The trained model, `model.h5` (about 13 MB), is included in the repository.
 
----
+`requirements.txt` pins `keras==3.10.0` and `tensorflow<2.21`: `model.h5` was saved with Keras 3.9.2, Keras 3.11 and later (checked up to 3.16) cannot load it, and TensorFlow 2.21 and newer require Keras 3.12 or newer.
 
-## 📁 Project Structure
+To serve with Waitress instead of the Flask development server:
 
-```
-Crowd Behavior System/
-│
-├── app.py                              # Flask backend — API routes, frame extraction, inference
-├── model.h5                       # ⚠️ Trained model weights (gitignored — add manually)
-├── requirements.txt                    # Python dependencies
-├── README.md                           # This file
-├── .gitignore                          # Git exclusion rules
-│
-├── templates/
-│   └── index.html                      # Frontend dashboard (HTML + Bootstrap 5)
-│
-├── static/
-│   ├── style.css                       # Custom dark-theme styling & animations
-│   ├── script.js                       # Frontend logic (drag-drop, API fetch, results display)
-│   └── logo-1.png                      # App favicon / logo
-│
-├── uploads/                            # ⚠️ Temp storage for uploaded videos (auto-cleaned, gitignored)
-│
-├── Code.ipynb             # Model training notebook (data prep → train → evaluate → save)
-└── Scripts of renaming and frame making.ipynb  # Dataset preprocessing — video → frames, file renaming
+```bash
+FLASK_ENV=production python app.py          # macOS / Linux
+$env:FLASK_ENV = "production"; python app.py   # Windows PowerShell
 ```
 
-> **Note:** `test_frames/`, `test2/`, and `crowd_behavior_data/` are excluded from Git via `.gitignore`.
-
----
-
-## 📓 Notebooks
-
-### `Code.ipynb`
-The main model training pipeline:
-- Loads and preprocesses the dataset from `crowd_behavior_data/`
-- Builds the CNN-LSTM architecture (MobileNetV2 backbone + LSTM)
-- Trains, validates, and evaluates the model
-- Saves the best weights as `model.h5`
-
-### `Scripts of renaming and frame making.ipynb`
-Dataset preparation utilities:
-- Extracts frames from raw video files
-- Renames and organizes frame files into class folders
-- Prepares the dataset structure expected by the training notebook
-
----
-
-## 🔌 API Reference
-
-### `GET /`
-Serves the web dashboard.
-
----
-
-### `GET /api/status`
-Health check endpoint.
-
-**Response:**
-```json
-{
-  "status": "online",
-  "service": "Crowd Behavior Analysis API",
-  "model": "model.h5",
-  "classes": ["normal", "panic", "aggressive", "idle"]
-}
-```
-
----
-
-### `POST /predict`
-Upload a video file for behavior classification.
-
-**Request:** `multipart/form-data` with a `video` field.
-
-**Supported formats:** MP4, AVI, MOV, MKV, WEBM — max **100 MB**
-
-**Minimum requirement:** At least **16 frames** must be extractable from the video.
-
-**Success Response `200`:**
-```json
-{
-  "success": true,
-  "total_frames_extracted": 1672,
-  "total_windows_analysed": 208,
-  "dominant_prediction": "normal",
-  "dominant_count": 185,
-  "prediction_summary": {
-    "normal": 185,
-    "panic": 3,
-    "aggressive": 8,
-    "idle": 12
-  },
-  "window_details": [ "... up to 50 entries ..." ],
-  "window_details_truncated": true
-}
-```
-
-**Error Response `422` (video too short):**
-```json
-{
-  "success": false,
-  "error": "Video is too short. Need at least 16 frames but only got 5."
-}
-```
-
-**Error Response `400` (bad request):**
-```json
-{
-  "success": false,
-  "error": "Unsupported file type. Allowed: mp4, avi, mov, mkv, webm"
-}
-```
-
----
-
-## ⚙️ Configuration
-
-All settings can be overridden via environment variables — no code changes needed:
+Environment variables:
 
 | Variable | Default | Description |
 |---|---|---|
-| `MODEL_PATH` | `model.h5` | Path to the trained Keras model file |
-| `STRIDE` | `8` | Frames to advance between sliding windows |
-| `TARGET_FPS` | `8` | Max FPS to sample during frame extraction |
-| `MAX_WINDOW_DETAILS` | `50` | Max window entries returned in the JSON response |
-| `FLASK_ENV` | `development` | Set to `production` to use Waitress WSGI server |
-| `PORT` | `5000` | Server port (production mode only) |
+| `MODEL_PATH` | `model.h5` | Path to the Keras model file |
+| `STRIDE` | `8` | Sampled frames between the starts of two windows |
+| `TARGET_FPS` | `8` | Frame rate to sample at |
+| `MAX_WINDOW_DETAILS` | `50` | Maximum per-window entries in the JSON response |
+| `FLASK_ENV` | `development` | `production` serves with Waitress |
+| `PORT` | `5000` | Port in production mode |
 
----
+### Browser version
 
-## 🏗️ Production Deployment
+Serve the `public/` folder over HTTP. Opening `index.html` straight from disk does not work, because the model is loaded with `fetch()`.
 
-To run with the production-grade **Waitress** WSGI server:
-
-**Windows (PowerShell):**
-```powershell
-$env:FLASK_ENV = "production"
-python app.py
-```
-
-**Linux / macOS:**
 ```bash
-FLASK_ENV=production python app.py
+cd public
+python -m http.server 8000
 ```
 
----
+Open <http://localhost:8000>. The TensorFlow.js runtime is loaded from jsDelivr, so the first analysis needs an internet connection.
 
-## 🛠️ Tech Stack
+`templates/` and `static/` are the source for the page. After changing them, rebuild `public/` with `python tools/sync_public.py` (`--check` reports whether it is out of date).
 
-| Layer | Technology |
-|---|---|
-| **Backend** | Flask, Flask-CORS |
-| **ML / Inference** | TensorFlow 2.x / Keras, OpenCV, NumPy |
-| **Frontend** | HTML5, Bootstrap 5, Vanilla JavaScript |
-| **WSGI Server** | Waitress (production) |
-| **Model** | CNN-LSTM (MobileNetV2 + LSTM) |
-| **Fonts** | Inter, Space Grotesk (Google Fonts) |
+## API (Flask version)
 
----
+`GET /api/status` returns the service status, model path and class list.
 
-## ⚠️ Known Limitations
+`POST /predict` takes `multipart/form-data` with a `video` field. A real response for a 30 fps, 200-frame test clip, with `window_details` shortened to its first entry:
 
-- The model was trained on a specific aerial drone dataset — accuracy may vary on footage from very different camera angles or heights.
-- Videos shorter than 16 sampled frames will be rejected.
-- The `window_details` in the JSON response is capped at 50 entries to keep payload size manageable.
-- The model file must be placed manually (not included in the repo due to file size).
+```json
+{
+  "success": true,
+  "total_frames_extracted": 50,
+  "total_windows_analysed": 5,
+  "dominant_prediction": "normal",
+  "dominant_count": 5,
+  "prediction_summary": { "normal": 5, "panic": 0, "aggressive": 0, "idle": 0 },
+  "window_details": [
+    {
+      "window_start_frame": 0,
+      "window_end_frame": 15,
+      "predicted_class": "normal",
+      "confidence": 0.9936,
+      "probabilities": { "normal": 0.9936, "panic": 0.0016, "aggressive": 0.0011, "idle": 0.0037 }
+    }
+  ],
+  "window_details_truncated": false
+}
+```
 
----
+Errors come back as `{"success": false, "error": "..."}`: status 400 for a missing file or an unsupported file type, 422 when the video has fewer than 16 sampled frames, and 500 if processing fails. The browser version returns the same JSON shape from `inference.js`.
 
+## Deploying to Vercel
+
+Only the browser version can be deployed to Vercel: the Flask version needs TensorFlow, which is far larger than Vercel's function size limit, and Vercel's request size limit is much smaller than 100 MB. `vercel.json` and `.vercelignore` set the project up as a static site served from `public/` with no build step. Step-by-step instructions are in [docs/DEPLOY.md](docs/DEPLOY.md).
+
+## Project structure
+
+```
+Crowd-Behavior-System/
+├── app.py                     Flask app: routes, frame extraction, inference
+├── model.h5                   Trained Keras model (Keras 3.9.2 format)
+├── requirements.txt           Python dependencies for the Flask version
+├── templates/index.html       Page (source for both versions)
+├── static/                    style.css, script.js, site.js, logo (source for both versions)
+├── public/                    Browser version, a static site
+│   ├── index.html             Generated from templates/index.html
+│   ├── inference.js           In-browser pipeline (TensorFlow.js)
+│   ├── model/                 model.h5 converted for TensorFlow.js (float32)
+│   └── style.css, script.js, site.js, logo-1.png   Copied from static/
+├── tools/sync_public.py       Rebuilds public/ from templates/ and static/
+├── docs/
+│   ├── DEPLOY.md              Running locally and deploying to Vercel
+│   └── screenshots/
+├── Code.ipynb                 Data loading, model definition, training and evaluation
+├── Scripts of renaming and frame making.ipynb   Dataset helpers: rename frames, extract frames from a video
+├── vercel.json, .vercelignore Static deployment settings
+└── LICENSE
+```
+
+The training data (`crowd_behavior_data/`, one folder of frames per class) is not in the repository. The notebooks expect the data under `data/` (`data/crowd_behavior_data/`, `data/test2/`); change `VIDEO_FOLDER` and the other paths if yours is elsewhere.
+
+## Limitations
+
+- The model was trained on one aerial drone dataset. Results on footage from very different camera angles or heights may be less reliable.
+- Every window is forced into one of the four classes, even when the footage shows something else.
+- A clip needs at least 16 sampled frames, about 2 seconds of video; shorter clips are rejected.
+- `window_details` is capped at 50 entries, so the average confidence shown on the page covers at most the first 50 windows. The vote counts cover every window.
+- The majority vote gives one label per clip and can hide a short burst of a different behaviour in a long clip.
+- The confidence shown is the model's softmax score, not a calibrated probability.
+- The browser version only reads formats the browser can play (see above) and can differ slightly from the Flask version.
+
+## License
+
+MIT. See [LICENSE](LICENSE).
